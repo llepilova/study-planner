@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Заметки — Study Planner</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="icon" href="https://cdn-icons-png.freepik.com/256/12617/12617778.png?semt=ais_white_label">
+
+</head>
+<body>
+
+<div class="amb amb-1"></div>
+<div class="amb amb-2"></div>
+<div class="amb amb-3"></div>
+
+<div class="dashboard-container">
+
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">SP</div>
+        <h2>Study <span>Planner</span></h2>
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-ava" id="sidebar-ava">С</div>
+      <div class="user-meta">
+        <div class="user-name" id="sidebar-name">Студент</div>
+        <div class="user-role">Учащийся</div>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li class="nav-item">
+        <a href="dashboard.html"><i class="fas fa-grip-vertical"></i><span>Дашборд</span></a>
+      </li>
+      <li class="nav-item active">
+        <a href="notes.html"><i class="fas fa-sticky-note"></i><span>Заметки</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="schedule.html"><i class="fas fa-calendar-alt"></i><span>Расписание</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="pomodoro.html"><i class="fas fa-circle"></i><span>Pomodoro</span></a>
+      </li>
+      <li class="nav-item logout">
+    <a href="backend/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Выйти</span></a>
+</li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-pomo">
+        <div class="sidebar-pomo-label">Pomodoro</div>
+        <div class="sidebar-pomo-time" id="sp-time">25:00</div>
+        <div class="sidebar-pomo-bar"><div class="sidebar-pomo-fill" id="sp-bar"></div></div>
+        <div class="sidebar-pomo-btns">
+          <button class="sp-btn primary" id="sp-toggle" onclick="spToggle()">
+            <i class="fas fa-play"></i> Старт
+          </button>
+          <button class="sp-btn" onclick="spReset()"><i class="fas fa-undo"></i></button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <header class="content-header">
+      <div class="header-left">
+        <h1>Мои заметки</h1>
+        <p class="date-display" id="current-date"></p>
+      </div>
+      <div class="header-right">
+        <button class="add-btn" onclick="showAddModal()">
+          <i class="fas fa-plus"></i> Добавить заметку
+        </button>
+      </div>
+    </header>
+
+    <div id="notes" class="notes-grid"></div>
+  </main>
+</div>
+
+<div id="noteModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <h2 id="modalTitle">Новая заметка</h2>
+    <input type="hidden" id="noteId">
+    <input type="text" id="noteTitle" placeholder="Заголовок">
+    <textarea id="noteContent" placeholder="Текст заметки" rows="5"></textarea>
+    <button onclick="saveNote()">Сохранить</button>
+  </div>
+</div>
+
+<script src="assets/js/notes.js"></script>
+
+<script>
+function displayUsername() {
+  fetch("backend/auth/get_user.php")
+    .then(r => r.json())
+    .then(user => {
+      if (user.username) {
+        const nameEl = document.getElementById("sidebar-name");
+        if (nameEl) nameEl.textContent = user.username;
+        
+        const avaEl = document.getElementById("sidebar-ava");
+        if (avaEl) avaEl.textContent = user.username.charAt(0).toUpperCase();
+      }
+    })
+    .catch(() => {
+      console.log('не удалось загрузить имя пользователя');
+    });
+}
+
+displayUsername();
+</script>
+
+<script>
+let spRunning = false, spSec = 25*60, spTotal = 25*60, spInt = null;
+function spToggle() {
+  if (spRunning) { clearInterval(spInt); spRunning = false; document.getElementById('sp-toggle').innerHTML = '<i class="fas fa-play"></i> Старт'; }
+  else { spRunning = true; document.getElementById('sp-toggle').innerHTML = '<i class="fas fa-pause"></i> Пауза'; spInt = setInterval(() => { spSec--; if (spSec<=0){clearInterval(spInt);spRunning=false;spSec=25*60;document.getElementById('sp-toggle').innerHTML='<i class="fas fa-play"></i> Старт';} spUpdate(); }, 1000); }
+}
+function spReset() { clearInterval(spInt); spRunning=false; spSec=25*60; document.getElementById('sp-toggle').innerHTML='<i class="fas fa-play"></i> Старт'; spUpdate(); }
+function spUpdate() { const m=String(Math.floor(spSec/60)).padStart(2,'0'),s=String(spSec%60).padStart(2,'0'); document.getElementById('sp-time').textContent=`${m}:${s}`; document.getElementById('sp-bar').style.width=((spTotal-spSec)/spTotal*100)+'%'; }
+
+const d=new Date(),days=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const el=document.getElementById('current-date');
+if(el) el.textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+
+const origShowAddModal = window.showAddModal;
+document.addEventListener('DOMContentLoaded', () => {
+  const modal = document.getElementById('noteModal');
+  if (modal) { modal.style.display = ''; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomodoro — Study Planner</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="icon" href="https://cdn-icons-png.freepik.com/256/12617/12617778.png?semt=ais_white_label">
+</head>
+<body>
+
+<div class="amb amb-1"></div>
+<div class="amb amb-2"></div>
+<div class="amb amb-3"></div>
+
+<div class="dashboard-container">
+
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">SP</div>
+        <h2>Study <span>Planner</span></h2>
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-ava" id="sidebar-ava">С</div>
+      <div class="user-meta">
+        <div class="user-name" id="sidebar-name">Студент</div>
+        <div class="user-role">Учащийся</div>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li class="nav-item">
+        <a href="dashboard.html"><i class="fas fa-grip-vertical"></i><span>Дашборд</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="notes.html"><i class="fas fa-sticky-note"></i><span>Заметки</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="schedule.html"><i class="fas fa-calendar-alt"></i><span>Расписание</span></a>
+      </li>
+      <li class="nav-item active">
+        <a href="pomodoro.html"><i class="fas fa-circle"></i><span>Pomodoro</span></a>
+      </li>
+        <li class="nav-item logout">
+        <a href="backend/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Выйти</span></a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-pomo" style="background:transparent;border:none;padding:0">
+        <div class="sidebar-pomo-label" style="margin-bottom:10px">Статистика дня</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted2)">
+            <span>Сессий</span>
+            <span style="font-family:var(--font-mono);color:var(--accent)" id="stat-sessions-side">0</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted2)">
+            <span>Фокус</span>
+            <span style="font-family:var(--font-mono);color:var(--cyan)" id="stat-focus-side">0 мин</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" style="display:flex;flex-direction:column;">
+
+    <header class="content-header">
+      <div class="header-left">
+        <h1>Pomodoro таймер</h1>
+        <p class="date-display" id="current-date"></p>
+      </div>
+      <div class="header-right">
+        <div class="user-avatar"><i class="fas fa-user-circle"></i></div>
+      </div>
+    </header>
+
+    <div class="pomodoro-container">
+      <div class="timer-card">
+
+        <div class="timer-modes">
+          <button class="mode-btn active" onclick="setMode('pomodoro', this)">25 мин</button>
+          <button class="mode-btn" onclick="setMode('shortBreak', this)">5 мин</button>
+          <button class="mode-btn" onclick="setMode('longBreak', this)">15 мин</button>
+        </div>
+
+        <div class="timer-ring">
+          <svg width="240" height="240" viewBox="0 0 240 240">
+            <circle class="timer-ring-bg" cx="120" cy="120" r="112"/>
+            <circle class="timer-ring-progress" id="ring" cx="120" cy="120" r="112"/>
+          </svg>
+          <div class="timer-display" id="timer">25:00</div>
+        </div>
+
+        <div style="font-size:12px;color:var(--muted2);margin-bottom:24px;letter-spacing:0.1em;text-transform:uppercase;" id="mode-label">Рабочая сессия</div>
+
+        <div class="timer-controls">
+          <button onclick="resetTimer()" title="Сброс">
+            <i class="fas fa-undo"></i>
+          </button>
+          <button class="play-btn" onclick="toggleTimer()" id="play-btn">
+            <i class="fas fa-play" id="play-icon"></i>
+          </button>
+          <button onclick="skipMode()" title="Пропустить">
+            <i class="fas fa-forward"></i>
+          </button>
+        </div>
+
+        <div class="pomo-sessions" id="pomo-dots">
+          <div class="pomo-dot"></div>
+          <div class="pomo-dot"></div>
+          <div class="pomo-dot"></div>
+          <div class="pomo-dot"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function displayUsername() {
+  fetch("backend/auth/get_user.php")
+    .then(r => r.json())
+    .then(user => {
+      if (user.username) {
+        const nameEl = document.getElementById("sidebar-name");
+        if (nameEl) nameEl.textContent = user.username;
+        
+        const avaEl = document.getElementById("sidebar-ava");
+        if (avaEl) avaEl.textContent = user.username.charAt(0).toUpperCase();
+      }
+    })
+    .catch(() => {
+      console.log('не удалось загрузить имя пользователя');
+    });
+}
+
+displayUsername();
+</script>
+
+<script>
+const MODES = {
+  pomodoro:   { sec: 25*60, label: 'Рабочая сессия',  color: '#c8f542' },
+  shortBreak: { sec: 5*60,  label: 'Короткий перерыв', color: '#42e8f5' },
+  longBreak:  { sec: 15*60, label: 'Длинный перерыв',  color: '#7b5cf0' },
+};
+
+const CIRCUMFERENCE = 2 * Math.PI * 112; 
+
+let currentMode = 'pomodoro';
+let totalSec = MODES.pomodoro.sec;
+let remSec   = totalSec;
+let running  = false;
+let interval = null;
+let sessions = 0;
+let sessionInCycle = 0;
+
+const ringEl    = document.getElementById('ring');
+const timerEl   = document.getElementById('timer');
+const playIcon  = document.getElementById('play-icon');
+const playBtn   = document.getElementById('play-btn');
+const countEl   = document.getElementById('pomodoro-count');
+const modeLabel = document.getElementById('mode-label');
+
+ringEl.style.strokeDasharray  = CIRCUMFERENCE;
+ringEl.style.strokeDashoffset = 0;
+
+function updateDisplay() {
+  const m = String(Math.floor(remSec/60)).padStart(2,'0');
+  const s = String(remSec%60).padStart(2,'0');
+  timerEl.textContent = `${m}:${s}`;
+  const pct = (totalSec - remSec) / totalSec;
+  ringEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+}
+
+function setMode(mode, btn) {
+  if (btn) {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  currentMode = mode;
+  const cfg = MODES[mode];
+  totalSec = cfg.sec;
+  remSec   = totalSec;
+  running  = false;
+  clearInterval(interval);
+  playIcon.className = 'fas fa-play';
+  modeLabel.textContent = cfg.label;
+  ringEl.style.stroke = cfg.color;
+  document.documentElement.style.setProperty('--accent', cfg.color);
+  updateDisplay();
+}
+
+function toggleTimer() {
+  if (running) {
+    clearInterval(interval);
+    running = false;
+    playIcon.className = 'fas fa-play';
+  } else {
+    running = true;
+    playIcon.className = 'fas fa-pause';
+    interval = setInterval(() => {
+      remSec--;
+      updateDisplay();
+      if (remSec <= 0) {
+        clearInterval(interval);
+        running = false;
+        playIcon.className = 'fas fa-play';
+        if (currentMode === 'pomodoro') {
+          playSound('pomodoro');
+          sessions++;
+          sessionInCycle++;
+if (countEl) countEl.textContent = sessions;
+          updateDots();
+          updateSideStats();
+          saveSessions();
+          if (sessionInCycle >= 4) { sessionInCycle = 0; setMode('longBreak', null); }
+          else setMode('shortBreak', null);
+        } else {
+          playSound('break');
+          setMode('pomodoro', null);
+        }
+        document.querySelectorAll('.mode-btn').forEach((b,i) => {
+          const map = ['pomodoro','shortBreak','longBreak'];
+          b.classList.toggle('active', map[i] === currentMode);
+        });
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  remSec  = totalSec;
+  playIcon.className = 'fas fa-play';
+  updateDisplay();
+}
+
+function skipMode() {
+  clearInterval(interval);
+  running = false;
+  playIcon.className = 'fas fa-play';
+  const modes = ['pomodoro','shortBreak','longBreak'];
+  const next = modes[(modes.indexOf(currentMode)+1) % modes.length];
+  setMode(next, null);
+  document.querySelectorAll('.mode-btn').forEach((b,i) => {
+    b.classList.toggle('active', modes[i] === currentMode);
+  });
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.pomo-dot');
+  dots.forEach((d,i) => d.classList.toggle('filled', i < sessionInCycle % 4));
+}
+
+function updateSideStats() {
+  const ss = document.getElementById('stat-sessions-side');
+  const sf = document.getElementById('stat-focus-side');
+  if (ss) ss.textContent = sessions;
+  if (sf) sf.textContent = (sessions * 25) + ' мин';
+}
+
+function playSound(type) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+  if (type === 'pomodoro') {
+    [0, 0.3, 0.6].forEach((delay, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = [880, 1100, 1320][i];
+      gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+      gain.gain.linearRampToValueAtTime(0.4, ctx.currentTime + delay + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.8);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.8);
+    });
+  } else {
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 1.2);
+  }
+}
+
+function saveSessions() {
+  const today = new Date().toDateString();
+  const saved = JSON.parse(localStorage.getItem('pomo_sessions') || '{}');
+  saved[today] = (saved[today] || 0) + 1;
+  localStorage.setItem('pomo_sessions', JSON.stringify(saved));
+  localStorage.setItem('pomo_today', saved[today]);
+}
+
+function loadSessions() {
+  const today = new Date().toDateString();
+  const saved = JSON.parse(localStorage.getItem('pomo_sessions') || '{}');
+  sessions = saved[today] || 0;
+  updateSideStats();
+}
+
+const d=new Date(),days=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const el=document.getElementById('current-date');
+if(el) el.textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+
+updateDisplay();
+loadSessions();
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); toggleTimer(); }
+});
+</script>
+</body>
+</html>
